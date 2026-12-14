@@ -55,7 +55,7 @@ public class AccountHolderController {
         );
 
         String token=request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
-        return addAccountHolderUseCase.add(account, token)
+        return addAccountHolderUseCase.add(account)
                 .map(saved ->
                         ResponseEntity
                                 .status(HttpStatus.CREATED)

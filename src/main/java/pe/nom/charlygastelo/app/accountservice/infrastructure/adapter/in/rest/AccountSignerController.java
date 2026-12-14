@@ -52,7 +52,7 @@ public class AccountSignerController {
         );
 
         String token=request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
-        return addAccountSignerUseCase.add(account, token)
+        return addAccountSignerUseCase.add(account)
                 .map(saved ->
                         ResponseEntity
                                 .status(HttpStatus.CREATED)

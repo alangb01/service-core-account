@@ -60,16 +60,16 @@ public class AccountSignerUseCaseService implements FindAccountSignerUseCasePort
     }
 
     @Override
-    public Single<AccountSigner> add(AccountSigner signer, String token) {
+    public Single<AccountSigner> add(AccountSigner signer) {
         return Single.just(signer)
-                .flatMap(accountSigner -> validateHolder(signer, token))
+                .flatMap(accountSigner -> validateHolder(signer))
                 .flatMap(this::validateNoDuplicateSigner)
                 .flatMap(this::validateMinorCannotSign)
                 .flatMap(accountSignerRepository::save);
     }
 
-    private Single<AccountSigner> validateHolder(AccountSigner accountSigner, String token) {
-        return customerClient.getById(accountSigner.customerId(), token)
+    private Single<AccountSigner> validateHolder(AccountSigner accountSigner) {
+        return customerClient.getById(accountSigner.customerId())
                 .doOnSuccess(existing -> {
                     if (!existing.active()) {
                         throw new AccountHolderNotFoundException("Customer is inactive id: " + accountSigner.customerId());

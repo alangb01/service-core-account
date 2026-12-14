@@ -16,32 +16,35 @@ import pe.nom.charlygastelo.app.accountservice.domain.exception.ServiceUnavailab
 import pe.nom.charlygastelo.app.accountservice.domain.model.Customer;
 import pe.nom.charlygastelo.app.accountservice.domain.port.client.CustomerClientPort;
 import pe.nom.charlygastelo.app.accountservice.infrastructure.adapter.out.client.dto.CustomerResponse;
-import pe.nom.charlygastelo.app.accountservice.domain.exception.CustomerServiceUnavailableException;
 import pe.nom.charlygastelo.app.accountservice.infrastructure.adapter.out.client.mapper.CustomerClientMapper;
+import pe.nom.charlygastelo.app.accountservice.infrastructure.adapter.out.security.InternalTokenManager;
 
 @Component
 @Slf4j
-public class CustomerClient implements CustomerClientPort {
+public class CustomerClientAdapter implements CustomerClientPort {
+    private final InternalTokenManager internalTokenManager;
     private final WebClient webClient;
     private final CustomerClientMapper mapper;
 
-    public CustomerClient(WebClient.Builder builder,
-                         @Value("${client.customer-service.base-url}") String baseUrl,
-                          CustomerClientMapper clientMapper) {
+    public CustomerClientAdapter(WebClient.Builder builder,
+                                 @Value("${client.customer-service.base-url}") String baseUrl,
+                                 CustomerClientMapper clientMapper,
+                                 InternalTokenManager internalTokenManager) {
         this.webClient = builder.baseUrl(baseUrl).build();
         this.mapper = clientMapper;
+        this.internalTokenManager = internalTokenManager;
     }
 
     @CircuitBreaker(name = "customer-service", fallbackMethod = "fallbackAccount")
     @TimeLimiter(name = "customer-service")
     @Retry(name = "customer-service")
     @Override
-    public Single<Customer> getById(String customerId, String token) {
-
+    public Single<Customer> getById(String customerId) {
+        String token = internalTokenManager.getToken();
         log.info("[CustomerClient] getById: customerId {} token {}",customerId, token);
         return Single.fromPublisher(
                 webClient.get()
-                        .uri("/customers/{id}", customerId)
+                        .uri("/internal/customers/{id}", customerId)
                         .header(HttpHeaders.AUTHORIZATION, token)
                         .retrieve()
                         .bodyToMono(CustomerResponse.class)

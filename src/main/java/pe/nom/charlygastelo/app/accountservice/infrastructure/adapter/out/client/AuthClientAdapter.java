@@ -21,7 +21,8 @@ public class AuthClientAdapter implements AuthRepositoryPort {
 
     public Mono<ValidateResponse> validate(String token) {
         return webClient.post()
-                .uri("/api/auth/validate")
+                .uri("/internal/auth/validate")
+                .header("X-Service-Name", "${spring.app.name}")
                 .bodyValue(new ValidateRequest(token))
                 .retrieve()
                 .bodyToMono(ValidateResponse.class);

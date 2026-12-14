@@ -18,9 +18,7 @@ import pe.nom.charlygastelo.app.accountservice.domain.port.client.CustomerClient
 import pe.nom.charlygastelo.app.accountservice.domain.port.repository.AccountHolderRepositoryPort;
 import pe.nom.charlygastelo.app.accountservice.domain.port.repository.AccountRepositoryPort;
 import pe.nom.charlygastelo.app.accountservice.domain.port.usecase.CreateAccountUseCasePort;
-import pe.nom.charlygastelo.app.accountservice.infrastructure.adapter.out.event.AccountLedgerEventProducer;
 import pe.nom.charlygastelo.app.accountservice.infrastructure.adapter.out.event.AccountManagementEventProducer;
-import pe.nom.charlygastelo.app.shared.avro.dto.AccountInitialDepositEvent;
 
 
 @Component
@@ -30,23 +28,22 @@ public class CreateAccountUseCase implements CreateAccountUseCasePort {
 
     private final AccountRepositoryPort accountRepository;
     private final AccountHolderRepositoryPort accountHolderRepository;
-    private final CustomerClientPort customerClient;
+    private final CustomerClientPort customerAdapter;
     private final CreditClientPort creditClient;
     private final CardClientPort cardClient;
     private final AccountManagementEventProducer accountManagementEventProducer;
-    private final AccountLedgerEventProducer accountLedgerEventProducer;
 
     @Override
-    public Single<Account> create(Account account, String token) {
+    public Single<Account> create(Account account) {
 
         log.info("[ACCOUNT CREATE] Starting account creation. customerId={}, type={}",
                 account.customerId(), account.type());
 
-        return customerClient.getById(account.customerId(), token)
+        return customerAdapter.getById(account.customerId())
                 .flatMap(customer -> validateCustomer(customer, account)
                         .andThen(validateAccountRules(customer, account))
-                        .andThen(validateNoOverdueDebt(customer.id(), token))
-                        .andThen(validateSpecialProfiles(customer, account, token))
+                        .andThen(validateNoOverdueDebt(customer.id()))
+                        .andThen(validateSpecialProfiles(customer, account))
                         .andThen(validateOpeningAmount(account))
                         .andThen(checkAccountLimits(customer, account))
                         .andThen(Single.just(customer))
@@ -171,8 +168,8 @@ public class CreateAccountUseCase implements CreateAccountUseCasePort {
         }
     }
 
-    private Completable validateNoOverdueDebt(String customerId, String token) {
-        return creditClient.hasOverdueDebt(customerId, token)
+    private Completable validateNoOverdueDebt(String customerId) {
+        return creditClient.hasOverdueDebt(customerId)
                 .flatMapCompletable(hasDebt -> {
                     if (hasDebt) {
                         return Completable.error(new CustomerHasOverdueDebtException(customerId));
@@ -181,10 +178,10 @@ public class CreateAccountUseCase implements CreateAccountUseCasePort {
                 });
     }
 
-    private Completable validateSpecialProfiles(Customer customer, Account account, String token) {
+    private Completable validateSpecialProfiles(Customer customer, Account account) {
 
         if (account.type()==AccountType.PYME_CHECKING || account.type()==AccountType.VIP_SAVINGS) {
-            return cardClient.hasActiveCreditCard(customer.id(), token)
+            return cardClient.hasActiveCreditCard(customer.id())
                     .flatMapCompletable(hasCard -> {
                         if (!hasCard) {
                             return Completable.error(new AccountBusinessException(

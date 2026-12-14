@@ -42,7 +42,8 @@ public class AccountController{
 
     @GetMapping("/{id}")
     public Maybe<ResponseEntity<AccountDetailedResponse>> getById(
-            @PathVariable String id
+            @PathVariable String id,
+            @RequestHeader("Authorization") String authorization
     ) {
         return getAccountUseCase.findById(id).map(saved->
                 ResponseEntity.status(HttpStatus.OK)
@@ -52,7 +53,10 @@ public class AccountController{
 
 
     @GetMapping
-    public Single<List<AccountResponse>> list() {
+    public Single<List<AccountResponse>> list(
+            @RequestHeader("Authorization") String jwt
+    ) {
+        log.info("Listing accounts with jwt {}", jwt);
         return listAccountUseCase.findAll().map(accounts ->
                 accounts.stream()
                         .map(mapper::toAccountResponse)
@@ -62,11 +66,10 @@ public class AccountController{
 
     @PostMapping
     public Single<ResponseEntity<AccountResponse>> create(
-            @RequestBody AccountCreateRequest request,
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String token) {
+            @RequestBody AccountCreateRequest request) {
 
         Account account = mapper.toAccountDomain(request);
-        return createAccountUseCase.create(account, token)
+        return createAccountUseCase.create(account)
                 .map(saved ->
                         ResponseEntity.status(HttpStatus.CREATED)
                                 .body(mapper.toAccountResponse(saved))

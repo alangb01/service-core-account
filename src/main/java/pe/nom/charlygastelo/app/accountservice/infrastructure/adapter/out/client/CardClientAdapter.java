@@ -13,40 +13,45 @@ import org.springframework.web.reactive.function.client.WebClientRequestExceptio
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import pe.nom.charlygastelo.app.accountservice.domain.exception.CustomerNotFoundException;
 import pe.nom.charlygastelo.app.accountservice.domain.exception.ServiceUnavailableException;
-import pe.nom.charlygastelo.app.accountservice.domain.port.client.CreditClientPort;
-import pe.nom.charlygastelo.app.accountservice.infrastructure.adapter.out.client.dto.OverdueDebtResponse;
+import pe.nom.charlygastelo.app.accountservice.domain.port.client.CardClientPort;
+import pe.nom.charlygastelo.app.accountservice.infrastructure.adapter.out.client.dto.ActiveCreditCardResponse;
+import pe.nom.charlygastelo.app.accountservice.infrastructure.adapter.out.security.InternalTokenManager;
 
 @Component
 @Slf4j
-public class CreditClient implements CreditClientPort {
+public class CardClientAdapter implements CardClientPort {
+    private final InternalTokenManager internalTokenManager;
     private final WebClient webClient;
 
-    public CreditClient(WebClient.Builder builder,
-                      @Value("${client.credit-service.base-url}") String baseUrl
-        ) {
+    public CardClientAdapter(WebClient.Builder builder,
+                             @Value("${client.card-service.base-url}") String baseUrl,
+                             InternalTokenManager internalTokenManager
+
+    ) {
         this.webClient = builder.baseUrl(baseUrl).build();
+        this.internalTokenManager = internalTokenManager;
     }
 
-    @CircuitBreaker(name = "creditservice", fallbackMethod = "fallbackHasOverdueDebt")
-    @TimeLimiter(name = "creditservice")
-    @Retry(name = "creditservice")
+    @CircuitBreaker(name = "cardservice", fallbackMethod = "fallbackHasActiveCreditCard")
+    @TimeLimiter(name = "cardservice")
+    @Retry(name = "cardservice")
     @Override
-    public Single<Boolean> hasOverdueDebt(String customerId, String token) {
-        log.info("[CreditClient] getById: customerId {} token {}",customerId, token);
+    public Single<Boolean> hasActiveCreditCard(String customerId) {
+        String token = internalTokenManager.getToken();
+        log.info("[CardClient] getById: customerId {}",customerId);
         return Single.fromPublisher(
                         webClient.get()
-                                .uri("/customers/{customerId}/credits/overdue", customerId)
+                                .uri("/internal/customers/{id}/credit-cards/active", customerId)
                                 .header(HttpHeaders.AUTHORIZATION, token)
                                 .retrieve()
-                                .bodyToMono(OverdueDebtResponse.class)
-
+                                .bodyToMono(ActiveCreditCardResponse.class)
                 )
 
                 // 1. Convertir 404 → CustomerNotFoundException
                 .onErrorResumeNext(e -> {
                     if (e instanceof WebClientResponseException.NotFound) {
                         return Single.error(new CustomerNotFoundException(
-                                "Credit not found: " + customerId
+                                "Credit card not found: " + customerId
                         ));
                     }
                     return Single.error(e);
@@ -56,15 +61,14 @@ public class CreditClient implements CreditClientPort {
                 .onErrorResumeNext(e -> {
                     if (e instanceof WebClientRequestException) {
                         return Single.error(new ServiceUnavailableException(
-                                "Credit service no disponible"
+                                "Card service unavailable"
                         ));
                     }
                     return Single.error(e);
-                })
-                .map(OverdueDebtResponse::hasOverdueDebt);
+                }).map(ActiveCreditCardResponse::hasActiveCreditCard);
     }
 
-    public Single<Boolean> fallbackHasOverdueDebt(String id, String token) {
-        return Single.error(new ServiceUnavailableException("Credit service no disponible"));
+    public Single<Boolean> fallbackHasActiveCreditCard(String id) {
+        return Single.error(new ServiceUnavailableException("Card service unavailable"));
     }
 }

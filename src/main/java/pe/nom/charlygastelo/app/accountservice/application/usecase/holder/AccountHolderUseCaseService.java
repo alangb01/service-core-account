@@ -52,16 +52,16 @@ public class AccountHolderUseCaseService implements FindAccountHolderUseCasePort
     }
 
     @Override
-    public Single<AccountHolder> add(AccountHolder request, String token) {
+    public Single<AccountHolder> add(AccountHolder request) {
         return Single.just(request)
-                .flatMap(holder -> validateCustomerExists(holder, token))
+                .flatMap(holder -> validateCustomerExists(holder))
                 .flatMap(this::validateNoDuplicateHolder)
                 .flatMap(this::validateHolderTypeRules)
                 .flatMap(accountHolderRepository::save);
     }
 
-    private Single<AccountHolder> validateCustomerExists(AccountHolder holder, String token) {
-        return customerClient.getById(holder.customerId(), token)
+    private Single<AccountHolder> validateCustomerExists(AccountHolder holder) {
+        return customerClient.getById(holder.customerId())
                 .map(customer -> holder);
     }
 

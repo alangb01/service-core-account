@@ -9,6 +9,7 @@ import org.springframework.data.redis.core.ReactiveRedisTemplate;
 import org.springframework.data.redis.serializer.RedisSerializationContext;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
 
+import org.springframework.web.reactive.function.client.WebClient;
 import pe.nom.charlygastelo.app.accountservice.domain.port.cache.AccountCachePort;
 import pe.nom.charlygastelo.app.accountservice.infrastructure.adapter.out.cache.RedisAccountCacheAdapter;
 
