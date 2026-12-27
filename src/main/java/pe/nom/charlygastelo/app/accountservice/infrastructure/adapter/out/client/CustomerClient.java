@@ -41,7 +41,7 @@ public class CustomerClient implements CustomerClientPort {
         log.info("[CustomerClient] getById: customerId {} token {}",customerId, token);
         return Single.fromPublisher(
                 webClient.get()
-                        .uri("/customers/{id}", customerId)
+                        .uri("/api/customers/{id}", customerId)
                         .header(HttpHeaders.AUTHORIZATION, token)
                         .retrieve()
                         .bodyToMono(CustomerResponse.class)

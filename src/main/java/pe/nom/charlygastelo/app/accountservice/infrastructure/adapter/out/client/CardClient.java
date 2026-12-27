@@ -34,7 +34,7 @@ public class CardClient implements CardClientPort {
         log.info("[CardClient] getById: customerId {} token {}",customerId,token);
         return Single.fromPublisher(
                         webClient.get()
-                                .uri("/customers/{id}/credit-cards/active", customerId)
+                                .uri("/api/customers/{id}/credit-cards/active", customerId)
                                 .header(HttpHeaders.AUTHORIZATION, token)
                                 .retrieve()
                                 .bodyToMono(ActiveCreditCardResponse.class)

@@ -35,7 +35,7 @@ public class CreditClient implements CreditClientPort {
         log.info("[CreditClient] getById: customerId {} token {}",customerId, token);
         return Single.fromPublisher(
                         webClient.get()
-                                .uri("/customers/{customerId}/credits/overdue", customerId)
+                                .uri("/api/customers/{customerId}/credits/overdue", customerId)
                                 .header(HttpHeaders.AUTHORIZATION, token)
                                 .retrieve()
                                 .bodyToMono(OverdueDebtResponse.class)

@@ -21,6 +21,8 @@ RUN mvn -q -e -DskipTests package
 # ---------- Runtime ----------
 # Imagen ligera con solo JRE 17 para ejecutar el JAR
 FROM eclipse-temurin:17-jre
+RUN wget -O /opt/opentelemetry-javaagent.jar \
+    https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/latest/download/opentelemetry-javaagent.jar
 
 # Directorio de trabajo en la fase de runtime
 WORKDIR /opt/app
@@ -31,8 +33,6 @@ COPY --from=build /app/target/account-service-*.jar app.jar
 # Variable de entorno para pasar flags extra a la JVM (ej: GC, heap, logs)
 ENV JAVA_OPTS=""
 
-RUN wget -O /opt/opentelemetry-javaagent.jar \
-    https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/latest/download/opentelemetry-javaagent.jar
 # Expone el puerto 8085 (se puede mapear desde docker-compose con SERVER_PORT)
 #EXPOSE 8085
 
